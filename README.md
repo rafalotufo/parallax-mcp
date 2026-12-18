@@ -4,12 +4,54 @@ Parallax helps engineers review software plans and specifications before
 implementation. The goal is to make consequential decisions easy to find
 and give reviewers the source passages they need to check them.
 
-Parallax MCP is the open-source Model Context Protocol (MCP) server planned
+Parallax MCP is the open-source Model Context Protocol (MCP) server
 for Parallax. It will connect your AI agent to the hosted review service
 so a review can continue across sessions as new documents arrive.
 
-**Project status** — This repository currently contains documentation only.
-There is no server to install or run yet.
+**Project status** — The local stdio server runs and supports discovery.
+The tool, resource and template catalogs are empty. The review workflow
+below describes future behavior. No account or hosted service is needed.
+
+## Run locally
+
+Use Node.js 24 and pnpm 10 (the package pins 10.33.0). From the project
+root run these commands.
+
+```sh
+pnpm install --frozen-lockfile
+pnpm lint
+pnpm typecheck
+pnpm test
+pnpm inspect
+```
+
+Lint includes formatting. Tests build the server before starting real
+subprocesses. Inspector builds and calls `tools/list`. Expect
+`{"tools":[]}`. For an interactive session after building, run
+`pnpm exec mcp-inspector --web node dist/index.js`.
+
+Use `pnpm dev` to run TypeScript directly or `pnpm build` and `pnpm start`
+to run compiled code. The server waits for MCP input. Close stdin to exit.
+
+## Connect Codex
+
+After building, use the following entry in your Codex configuration.
+Replace the example argument with the absolute path to the compiled file.
+If Codex uses a different Node version, set `command` to the absolute
+path printed by `node -p process.execPath` in a Node 24 shell. Launch
+Node directly so package
+manager banners cannot mix with protocol messages.
+
+```toml
+[mcp_servers.parallax]
+command = "node"
+args = ["/absolute/path/to/parallax-mcp/dist/index.js"]
+```
+
+Start a new Codex session and check the MCP inventory. Expect the server
+identity `parallax-mcp` with no tools. See the
+[stdio contract](docs/specifications/foundation.md) and
+[implementation guide](docs/implementation.md).
 
 ## How a review would work
 

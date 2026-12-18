@@ -1,15 +1,49 @@
 # Implementing Parallax MCP
 
-The agent interprets documents. This server checks inputs and exchanges
+In the planned review workflow, the agent interprets documents. This server checks inputs and exchanges
 data with the hosted API. The API authorizes operations and owns durable
 review history. Keep review IDs explicit so a second connection or process
 restart cannot silently change the target of a call.
 
-## Proposed starting point
+## Agreed development foundation
 
-Evaluate the [official TypeScript SDK v2](https://ts.sdk.modelcontextprotocol.io/v2/)
-with [stdio](https://modelcontextprotocol.io/specification/2026-07-28/basic/transports/stdio)
-in a host that can launch local processes. Pin dependencies with a lockfile.
+The [stdio foundation](specifications/foundation.md) runs independently.
+See the [setup commands](../README.md#run-locally).
+
+Use Node.js 24, pnpm, strict TypeScript, the
+[official MCP TypeScript SDK v2](https://ts.sdk.modelcontextprotocol.io/v2/)
+and Zod. Start with [stdio](https://modelcontextprotocol.io/specification/2026-07-28/basic/transports/stdio)
+and [Codex](https://developers.openai.com/codex/mcp/) as the first target
+client. Use Vitest, Biome, MCP Inspector and GitHub Actions. Commit the
+pnpm lockfile.
+
+### Repository layout and commands
+
+- Keep startup in `src/index.ts`, server construction in `src/server.ts`
+  and configuration in `src/config.ts`. Reserve `src/tools/`,
+  `src/documents/` and `src/api/` for their respective modules.
+- Organize tests under `tests/unit/`, `tests/integration/` and
+  `tests/fixtures/`. Keep documentation under `docs/`.
+- Track `.node-version`, `.gitignore`, `.env.example`, `package.json`,
+  `pnpm-lock.yaml`, `tsconfig.json`, `biome.json` and
+  `.github/workflows/ci.yml`. Keep secrets out of examples.
+- Provide `pnpm dev`, `pnpm build`, `pnpm start`, `pnpm test`,
+  `pnpm lint`, `pnpm typecheck` and `pnpm inspect`.
+
+### Foundation acceptance checks
+
+- [x] Install, build and test from a clean public checkout alone.
+- [x] Launch and shut down the server cleanly in a Vitest subprocess test.
+- [x] Verify that diagnostics never corrupt stdout protocol messages.
+- [x] Connect with MCP Inspector and inspect the advertised capabilities.
+- [x] Launch from Codex and verify server discovery without business tools.
+- [ ] Run formatting, lint, type checks, tests and build in GitHub Actions.
+
+Local checks used Node 24.15.0, pnpm 10.33.0, SDK 2.6.0, Inspector CLI
+2.20.0 and Codex CLI 0.171.0. Hosted CI remains to be observed.
+
+## Transport behavior
+
 Let the SDK handle framing and protocol negotiation. The
 [2026-07-28 protocol](https://modelcontextprotocol.io/specification/2026-07-28/basic/transports)
 uses per-request metadata. Test older clients that require initialization

@@ -33,3 +33,11 @@ and tooling. The hosted API, database and website are maintained separately.
 - Exercise the public interface with a mock API and a real transport.
   Cover rejected inputs, permissions, timeouts and uncertain writes.
   Report which host and protocol versions were actually exercised.
+
+## Local checks
+
+Use Node 24 and pnpm 10. Run `pnpm install --frozen-lockfile`, `pnpm lint`,
+`pnpm typecheck` and `pnpm test` (builds first). Run `pnpm inspect` for
+a live Inspector check. Follow the [stdio contract](docs/specifications/foundation.md).
+Launch clients with Node and the absolute built entry path to keep package
+manager output off the protocol channel.

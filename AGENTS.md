@@ -21,3 +21,15 @@ and tooling. The hosted API, database and website are maintained separately.
   setup and verification commands here when the server is scaffolded.
 - Run available checks and report results, compatibility changes and any
   unverified behavior. Keep commits scoped to this repository.
+
+## Implementing a capability
+
+- Read the [implementation guide](docs/implementation.md) and the relevant
+  capability specification. Keep proposed defaults distinct from supported
+  behavior. For submissions, use the [byte fixtures](docs/submission-checks.md).
+- Keep protocol handling, domain checks and hosted API access separable.
+  Validate inputs and API responses. Keep credentials, local paths and
+  document contents out of diagnostics. Reserve stdio stdout for MCP.
+- Exercise the public interface with a mock API and a real transport.
+  Cover rejected inputs, permissions, timeouts and uncertain writes.
+  Report which host and protocol versions were actually exercised.

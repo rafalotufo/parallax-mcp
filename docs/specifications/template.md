@@ -1,25 +1,36 @@
 # MCP capability name
 
 - **Status** — Proposed
-- **Contract revision** — _Identify the public interface version._
-- **Compatibility** — _Identify supported versions, prerequisites and changes._
+- **Contract revision** — _Identify the public API contract and revision._
+- **Compatibility** — _List host, transport, protocol and SDK versions.
+  Identify prerequisites and changes to existing behavior._
 
 ## Observable behavior
 
-_Describe the caller, tool, inputs, outputs, constraints and exclusions.
-Separate proposed changes from behavior available in a released version._
+_Describe the caller's task, tool name, when to use it, side effects and
+exclusions. Distinguish proposed behavior from released support. Include
+input and output JSON Schemas, bounds, annotations and a complete example
+call with its structured result._
+
+## Permissions and data handling
+
+_Identify trusted configuration, required access, user-visible confirmation,
+data sent and retained, and log redactions. Explain how untrusted input,
+oversized requests and unauthorized references are handled._
 
 ## API interactions
 
 _Show synthetic requests and responses for success and failure. Explain
-validation, error mapping, retry behavior and side effects where relevant._
+encoding, identifiers, validation, protocol versus tool errors, partial
+success, timeouts, cancellation and safe recovery after a lost response._
 
 ## Verification
 
-_Give concrete acceptance cases and expected results. Explain how to check
-them with public fixtures or a mock service. Include compatibility checks._
+_Give concrete acceptance cases and expected results. Include fixture setup,
+mock API expectations, real transport and compatibility checks, and commands
+that work from this checkout. State what remains unverified._
 
 ## Contributor context
 
-_Explain public design constraints and link relevant local documentation.
-Ensure a contributor can implement and test this using this checkout alone._
+_Link the [implementation guide](../implementation.md) and relevant public
+fixtures. Include enough information to implement and test independently._

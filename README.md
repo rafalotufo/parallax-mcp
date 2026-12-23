@@ -9,8 +9,9 @@ for Parallax. It will connect your AI agent to the hosted review service
 so a review can continue across sessions as new documents arrive.
 
 **Project status** — The local stdio server runs and supports discovery.
-The tool, resource and template catalogs are empty. The review workflow
-below describes future behavior. No account or hosted service is needed.
+The experimental `upload_document` tool supports the first document
+submission checkpoint against a local Parallax development API. The
+review workflow below describes future behavior.
 
 ## Run locally
 
@@ -26,8 +27,7 @@ pnpm inspect
 ```
 
 Lint includes formatting. Tests build the server before starting real
-subprocesses. Inspector builds and calls `tools/list`. Expect
-`{"tools":[]}`. For an interactive session after building, run
+subprocesses. Inspector builds and calls `tools/list`. Expect `upload_document` with its input and result schemas. For an interactive session after building, run
 `pnpm exec mcp-inspector --web node dist/index.js`.
 
 Use `pnpm dev` to run TypeScript directly or `pnpm build` and `pnpm start`
@@ -35,23 +35,17 @@ to run compiled code. The server waits for MCP input. Close stdin to exit.
 
 ## Connect Codex
 
-After building, use the following entry in your Codex configuration.
-Replace the example argument with the absolute path to the compiled file.
-If Codex uses a different Node version, set `command` to the absolute
-path printed by `node -p process.execPath` in a Node 24 shell. Launch
-Node directly so package
-manager banners cannot mix with protocol messages.
+Use the [macOS launcher setup](docs/specifications/document-submission.md#permissions-and-data-handling)
+to configure Codex CLI. Build this checkout and point Codex to the included
+`scripts/parallax-mcp-launch` with the absolute Node, pnpm, MCP checkout,
+and Parallax API worktree paths. Start the development API, issue a personal
+access token from the signed-in Parallax website, and store it in Keychain
+Access under service `com.parallax.mcp.pat` for your macOS account.
 
-```toml
-[mcp_servers.parallax]
-command = "node"
-args = ["/absolute/path/to/parallax-mcp/dist/index.js"]
-```
-
-Start a new Codex session and check the MCP inventory. Expect the server
-identity `parallax-mcp` with no tools. See the
-[stdio contract](docs/specifications/foundation.md) and
-[implementation guide](docs/implementation.md).
+In a fresh Codex session, ask to upload a selected file in the opened
+workspace. Confirm the displayed development API origin and make any
+destination choices. The tool returns the exact accepted revision URL.
+Discovery works without configuration for local builds and inspection.
 
 ## How a review would work
 
@@ -102,5 +96,5 @@ service. Use synthetic documents for development.
 
 Read the [implementation guide](docs/implementation.md) for tool design,
 permissions, error handling and testing. The submission checks include
-reproducible SHA-256 examples. The tool schema and hosted API contract
-are still open. No released tool names or endpoints exist yet.
+reproducible SHA-256 examples. See the [experimental submission contract](docs/specifications/document-submission.md)
+for the tool schema and API contract.

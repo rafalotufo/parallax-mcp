@@ -18,6 +18,9 @@ importers:
       '@biomejs/biome':
         specifier: 2.6.11
         version: 2.6.11
+      '@modelcontextprotocol/client':
+        specifier: 2.5.0
+        version: 2.5.0
       '@modelcontextprotocol/inspector':
         specifier: 2.20.0
         version: 2.20.0(@types/node@24.19.5)(esbuild@0.28.2)(tsx@4.23.16)

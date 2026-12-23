@@ -85,6 +85,12 @@ export const writeStage = z.enum([
   "create_proposal",
   "upload",
 ]);
+const createdDestination = z.discriminatedUnion("target", [
+  destination.extend({ target: z.literal("project") }),
+  destination.extend({ target: z.literal("proposal"), projectId: apiId }),
+]);
+export type CreatedDestination = z.infer<typeof createdDestination>;
+
 export const uploadResult = z.union([
   z.strictObject({
     status: needsInput,
@@ -114,6 +120,7 @@ export const uploadResult = z.union([
     status: z.literal("failure"),
     reason: z.string(),
     guidance: z.string(),
+    createdDestination: createdDestination.optional(),
   }),
   z.strictObject({
     status: z.literal("uncertain"),

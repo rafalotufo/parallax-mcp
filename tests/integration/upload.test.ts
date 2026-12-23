@@ -10,6 +10,7 @@ import {
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { createInterface } from "node:readline";
+import { DatabaseSync } from "node:sqlite";
 import { afterEach, beforeEach, expect, it } from "vitest";
 import { z } from "zod";
 import { ApiClient } from "../../src/api/client.js";
@@ -430,6 +431,86 @@ it("persists confirmed creation before the next prompt and revalidates changed f
   ).toMatchObject({ status: "success" });
   expect(submissions[0].contentBase64).toHaveLength(1_398_104);
 });
+
+it.each([
+  {
+    target: "project",
+    path: "/v1/projects",
+    destination: { target: "project", ...project },
+    create: { target: "project", action: "create", name: project.name },
+    select: projectChoice,
+    recovered: { status: "needs_input", missing: ["proposal"] },
+  },
+  {
+    target: "proposal",
+    path: `/v1/projects/${project.id}/proposals`,
+    destination: { target: "proposal", projectId: project.id, ...proposal },
+    create: {
+      target: "proposal",
+      action: "create",
+      projectId: project.id,
+      name: proposal.name,
+    },
+    select: proposalChoice,
+    recovered: { status: "success", revision },
+  },
+])(
+  "reports confirmed $target creation when local assignment fails",
+  async ({ target, path, destination, create, select, recovered }) => {
+    const stateFile = "state.sqlite";
+    const client = await stdio(token, stateFile);
+    expect(
+      await client.upload({ ...context(), confirmedApiOrigin: origin }),
+    ).toMatchObject({
+      status: "needs_input",
+      missing: ["project"],
+    });
+    if (target === "proposal") {
+      expect(
+        await client.upload({ ...context(), destinationAction: projectChoice }),
+      ).toMatchObject({
+        status: "needs_input",
+        missing: ["proposal"],
+      });
+      ownedProposals = [];
+    } else {
+      ownedProjects = [];
+    }
+
+    const database = new DatabaseSync(join(dir, stateFile));
+    try {
+      database.exec(`
+      CREATE TRIGGER reject_assignment BEFORE INSERT ON bindings
+      BEGIN
+        SELECT RAISE(ABORT, 'synthetic assignment failure');
+      END;
+    `);
+      const before = requests.length;
+      expect(
+        await client.upload({ ...context(), destinationAction: create }),
+      ).toEqual({
+        status: "failure",
+        reason: "local_state_unavailable",
+        guidance: expect.stringContaining(
+          "select the created destination by ID",
+        ),
+        createdDestination: destination,
+      });
+      expect(requests.slice(before)).toEqual([`GET ${path}`, `POST ${path}`]);
+      expect(submissions).toHaveLength(0);
+      database.exec("DROP TRIGGER reject_assignment");
+    } finally {
+      database.close();
+    }
+
+    expect(
+      await client.upload({ ...context(), destinationAction: select }),
+    ).toMatchObject(recovered);
+    expect(
+      requests.filter((request) => request === `POST ${path}`),
+    ).toHaveLength(1);
+  },
+);
 
 it("does not send the file for a valid token without saved proposal access", async () => {
   const client = await stdio();

@@ -11,6 +11,7 @@ import {
   readFile,
 } from "../documents/selected-file.js";
 import {
+  type CreatedDestination,
   destination,
   failure,
   type PathInput,
@@ -35,6 +36,24 @@ function choiceUnavailable() {
     "destination_choice_unavailable",
     "Choose an available destination from the current API options.",
   );
+}
+
+function saveCreatedAssignment(
+  state: LocalState,
+  binding: string[],
+  createdDestination: CreatedDestination,
+) {
+  try {
+    state.save(binding, createdDestination.id);
+  } catch {
+    return {
+      ...failure(
+        "local_state_unavailable",
+        "The API confirmed creation. Restore access to local Parallax MCP state, then select the created destination by ID in a new call.",
+      ),
+      createdDestination,
+    };
+  }
 }
 
 function createUpload(runtime: Runtime) {
@@ -112,6 +131,7 @@ function createUpload(runtime: Runtime) {
         if (!options.some(({ id }) => id === action.id))
           return choiceUnavailable();
         projectId = action.id;
+        state.save(projectBinding, projectId);
       } else {
         if (!canCreate) return choiceUnavailable();
         const checked = await readFile(file, false);
@@ -122,9 +142,13 @@ function createUpload(runtime: Runtime) {
           write: { stage: "create_project", body: { name: action.name } },
         });
         if (created.status !== "ok") return created;
+        const saveFailure = saveCreatedAssignment(state, projectBinding, {
+          ...created.value.project,
+          target: "project",
+        });
+        if (saveFailure) return saveFailure;
         projectId = created.value.project.id;
       }
-      state.save(projectBinding, projectId);
     }
 
     const proposalPath = `/v1/projects/${projectId}/proposals`;
@@ -161,6 +185,7 @@ function createUpload(runtime: Runtime) {
         if (!options.some(({ id }) => id === action.id))
           return choiceUnavailable();
         proposalId = action.id;
+        state.save(proposalBinding, proposalId);
       } else {
         if (!canCreate) return choiceUnavailable();
         const checked = await readFile(file, false);
@@ -172,9 +197,14 @@ function createUpload(runtime: Runtime) {
           write: { stage: "create_proposal", body: { name: action.name } },
         });
         if (created.status !== "ok") return created;
+        const saveFailure = saveCreatedAssignment(state, proposalBinding, {
+          ...created.value.proposal,
+          target: "proposal",
+          projectId,
+        });
+        if (saveFailure) return saveFailure;
         proposalId = created.value.proposal.id;
       }
-      state.save(proposalBinding, proposalId);
     }
 
     const eligible = await api.request({

@@ -69,9 +69,11 @@ function createUpload(runtime: Runtime) {
       );
     }
 
-    const origin = developmentOrigin(await runtime.resolveEndpoint(signal));
+    const endpoint = await runtime.resolveEndpoint(signal);
     if (signal.aborted) return canceled();
-    if (origin !== confirmedOrigin) confirmedOrigin = undefined;
+    const origin = developmentOrigin(endpoint);
+    if (endpoint === null || (origin && origin !== confirmedOrigin))
+      confirmedOrigin = undefined;
     if (!origin) {
       return failure(
         "api_endpoint_unavailable",

@@ -25,7 +25,8 @@ export function developmentOrigin(value: unknown): string | null {
 export interface Runtime {
   token?: string;
   statePath: string;
-  resolveEndpoint: (signal: AbortSignal) => Promise<string | null>;
+  // null means the API was observed stopped. undefined means the probe was inconclusive.
+  resolveEndpoint: (signal: AbortSignal) => Promise<string | null | undefined>;
 }
 
 export function startupRuntime(): Runtime {
@@ -43,7 +44,8 @@ export function startupRuntime(): Runtime {
       "state.sqlite",
     ),
     async resolveEndpoint(signal) {
-      if (!pnpm || !root || !isAbsolute(pnpm) || !isAbsolute(root)) return null;
+      if (!pnpm || !root || !isAbsolute(pnpm) || !isAbsolute(root))
+        return undefined;
       try {
         const { stdout } = await run(
           pnpm,
@@ -56,11 +58,11 @@ export function startupRuntime(): Runtime {
           },
         );
         const state = JSON.parse(stdout);
-        return state?.running === true
-          ? developmentOrigin(state.activeUrl)
-          : null;
+        if (state?.running === false) return null;
+        if (state?.running === true)
+          return developmentOrigin(state.activeUrl) ?? undefined;
       } catch {
-        return null;
+        return undefined;
       }
     },
   };

@@ -13,7 +13,11 @@ serveStdio(() =>
   createServer(identity.parse(metadata), {
     token,
     statePath,
-    resolveEndpoint: async () =>
-      endpointFile ? (await readFile(endpointFile, "utf8")).trim() : endpoint,
+    async resolveEndpoint() {
+      if (!endpointFile) return endpoint;
+      const status = (await readFile(endpointFile, "utf8")).trim();
+      if (status === "stopped") return null;
+      return developmentOrigin(status) ?? undefined;
+    },
   }),
 );

@@ -327,6 +327,37 @@ it.each([
   },
 );
 
+it.each([
+  ["probe failed", "success"],
+  ["stopped", "needs_input"],
+])(
+  "blocks uploads while endpoint status is %s and handles recovery",
+  async (status, recoveredStatus) => {
+    const client = await stdio();
+    await assign(client);
+    const before = requests.length;
+    await writeFile(endpointFile, status);
+    expect(await client.upload(context())).toMatchObject({
+      status: "failure",
+      reason: "api_endpoint_unavailable",
+    });
+    expect(requests).toHaveLength(before);
+
+    await writeFile(endpointFile, origin);
+    const recovered = await client.upload(context());
+    if (recoveredStatus === "success") {
+      expect(recovered).toMatchObject({ status: "success", revision });
+      expect(submissions).toHaveLength(2);
+    } else {
+      expect(recovered).toEqual({
+        status: "needs_input",
+        choice: { target: "api_endpoint", origin },
+      });
+      expect(requests).toHaveLength(before);
+    }
+  },
+);
+
 it("reconfirms a changed loopback port before sending authenticated requests", async () => {
   const client = await stdio();
   await assign(client);

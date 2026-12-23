@@ -60,6 +60,30 @@ printf '%s\\n' '{"running":true,"activeUrl":"http://127.0.0.1:3917"}'
     expect(await runtime.resolveEndpoint(new AbortController().signal)).toBe(
       "http://127.0.0.1:3917",
     );
+    for (const script of [
+      "exit 1",
+      "echo malformed",
+      `echo '{"running":true,"activeUrl":"http://example.com:3917"}'`,
+    ]) {
+      await writeFile(
+        pnpm,
+        `#!/bin/sh
+${script}
+`,
+      );
+      expect(
+        await runtime.resolveEndpoint(new AbortController().signal),
+      ).toBeUndefined();
+    }
+    await writeFile(
+      pnpm,
+      `#!/bin/sh
+echo '{"running":false}'
+`,
+    );
+    expect(
+      await runtime.resolveEndpoint(new AbortController().signal),
+    ).toBeNull();
   } finally {
     vi.unstubAllEnvs();
     await rm(root, { recursive: true, force: true });

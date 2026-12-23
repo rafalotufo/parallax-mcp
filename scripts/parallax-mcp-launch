@@ -1,0 +1,37 @@
+#!/bin/bash
+set -eu
+
+bad_config() {
+  echo 'Parallax MCP launcher requires absolute --node, --pnpm, --mcp-root and --parallax-root paths.' >&2
+  exit 2
+}
+
+node_path=
+pnpm_path=
+mcp_root=
+parallax_root=
+while (( $# )); do
+  (( $# >= 2 )) && [[ "$2" = /* ]] || bad_config
+  case "$1" in
+    --node) node_path="$2" ;;
+    --pnpm) pnpm_path="$2" ;;
+    --mcp-root) mcp_root="$2" ;;
+    --parallax-root) parallax_root="$2" ;;
+    *) bad_config ;;
+  esac
+  shift 2
+done
+
+[[ -x "$node_path" && -x "$pnpm_path" && -n "$mcp_root" && -n "$parallax_root" ]] || bad_config
+if [[ ! -f "$mcp_root/dist/index.js" ]]; then
+  echo 'Build Parallax MCP with pnpm build before starting Codex.' >&2
+  exit 2
+fi
+
+unset PARALLAX_ACCESS_TOKEN
+token="$(/usr/bin/security find-generic-password -s com.parallax.mcp.pat -a "$(/usr/bin/id -un)" -w 2>/dev/null)" || token=
+export PARALLAX_ACCESS_TOKEN="$token"
+export PARALLAX_MCP_PNPM="$pnpm_path"
+export PARALLAX_MCP_API_WORKTREE="$parallax_root"
+export PATH="${node_path%/*}:$PATH"
+exec "$node_path" "$mcp_root/dist/index.js"

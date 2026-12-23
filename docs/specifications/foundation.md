@@ -2,6 +2,10 @@
 
 Revision 1 · Local implementation · No hosted API contract
 
+This is the original scaffolding contract. The current tool catalog and
+upload behavior are specified in [document submission](document-submission.md).
+The transport and resource catalog checks below still apply.
+
 With Node.js 24 and pnpm 10, install with `pnpm install --frozen-lockfile`
 and run `pnpm build`. A client launches `node dist/index.js` with no
 arguments, environment secrets or user files. No external requests,
@@ -41,5 +45,5 @@ code zero within five seconds.
 Follow the [implementation guide](../implementation.md).
 Run `pnpm lint`, `pnpm typecheck`, `pnpm build` and `pnpm test` with
 a real subprocess. Inspect tools/list using MCP Inspector. Check Codex
-reports the server identity, an empty tools map and no discovery error.
+reports the server identity, the current tools map and no discovery error.
 Repeat from a clean checkout without private packages or credentials.

@@ -77,13 +77,19 @@ Never silently shorten evidence.
 | Condition | How to respond |
 | --- | --- |
 | Unknown tool or malformed protocol envelope | Let the SDK return a JSON-RPC error. |
-| Valid call with an invalid document or rejected digest | Return a tool result with `isError: true`, a safe document reference and a corrective action. |
-| Write timed out after dispatch | Explain that acceptance is unknown. Reconcile with the API before retrying. Never claim failure or success without evidence. |
+| Valid upload call with missing context or destination choices | Return `needs_input` with the missing fields or choices. |
+| Valid upload call with a definitive failure | Return `failure` with a stable reason and actionable guidance. |
+| Upload or destination creation has an unknown outcome after dispatch | Return `uncertain` with the attempted stage. The engineer can initiate a later call. |
 
-Set deadlines and propagate cancellation. Bound transient read retries
-with backoff and jitter. Retry writes only under a documented deduplication
-contract, reusing the same key and payload for the same logical operation.
-A content hash alone cannot distinguish a retry from a new submission.
+For `upload_document`, see the [submission contract](specifications/document-submission.md)
+for the four application results. Each appears as structured content plus
+serialized JSON text, with `isError` omitted. The checkpoint defers automatic
+write replay and reconciliation.
+
+Set deadlines and propagate cancellation. The upload checkpoint stops if
+a destination lookup fails. Any capability with a write-retry contract
+must reuse the same attempt identity and payload. A content hash alone
+cannot distinguish a retry from a new submission.
 
 ## Protect the caller
 

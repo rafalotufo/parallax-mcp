@@ -602,6 +602,72 @@ it("classifies definitive problems and uncertain writes without replay", async (
   ).toHaveLength(2);
 });
 
+it("accepts a destination response at the byte limit", async () => {
+  const client = await stdio();
+  override = (_req, res) => {
+    const body = JSON.stringify({ projects: [project], canCreate: true });
+    res.writeHead(200, { "content-type": "application/json" });
+    res.end(body.padEnd(4 * 1024 * 1024));
+    return true;
+  };
+  expect(
+    await client.upload({ ...context(), confirmedApiOrigin: origin }),
+  ).toMatchObject({
+    status: "needs_input",
+    missing: ["project"],
+    choice: { options: [project], canCreate: true },
+  });
+});
+
+it.each([
+  {
+    method: "GET",
+    status: 200,
+    media: "application/json",
+    result: { status: "failure", reason: "destination_lookup_failed" },
+  },
+  {
+    method: "POST",
+    status: 409,
+    media: "application/problem+json",
+    result: { status: "uncertain", stage: "create_project" },
+  },
+])(
+  "aborts an oversized chunked $method response",
+  async ({ method, status, media, result }) => {
+    const client = await stdio();
+    ownedProjects = [];
+    let disconnected: Promise<unknown> | undefined;
+    override = (req, res) => {
+      if (req.method !== method) return false;
+      disconnected = once(res, "close");
+      res.writeHead(status, { "content-type": media });
+      res.write(Buffer.alloc(4 * 1024 * 1024, 0x20));
+      res.write(" ");
+      return true;
+    };
+
+    expect(
+      await client.upload({
+        ...context(),
+        confirmedApiOrigin: origin,
+        destinationAction: {
+          target: "project",
+          action: "create",
+          name: project.name,
+        },
+      }),
+    ).toMatchObject(result);
+    expect(disconnected).toBeDefined();
+    await disconnected;
+    expect(requests).toEqual(
+      method === "GET"
+        ? ["GET /v1/projects"]
+        : ["GET /v1/projects", "POST /v1/projects"],
+    );
+  },
+);
+
 it("replaces a stale project-bound proposal prompt without writing", async () => {
   const client = await stdio();
   expect(

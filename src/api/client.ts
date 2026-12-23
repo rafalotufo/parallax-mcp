@@ -140,10 +140,20 @@ type RequestOptions<T> = {
 // An explicit agent keeps the PAT on loopback even if Node's global agent uses a proxy.
 const directAgent = new Agent();
 
+const MAX_RESPONSE_BYTES = 4 * 1024 * 1024;
+
 async function responseJson(response: IncomingMessage): Promise<unknown> {
   const chunks: Buffer[] = [];
-  for await (const chunk of response) chunks.push(chunk);
-  return JSON.parse(Buffer.concat(chunks).toString("utf8"));
+  let bytes = 0;
+  for await (const chunk of response) {
+    bytes += chunk.length;
+    if (bytes > MAX_RESPONSE_BYTES) {
+      response.destroy();
+      throw new Error("API response exceeds the byte limit");
+    }
+    chunks.push(chunk);
+  }
+  return JSON.parse(Buffer.concat(chunks, bytes).toString("utf8"));
 }
 
 export class ApiClient {

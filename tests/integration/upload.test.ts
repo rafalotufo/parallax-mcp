@@ -1,4 +1,3 @@
-import { spawn } from "node:child_process";
 import { createHash } from "node:crypto";
 import { once } from "node:events";
 import { mkdir, mkdtemp, rm, symlink, writeFile } from "node:fs/promises";
@@ -9,11 +8,13 @@ import {
 } from "node:http";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { createInterface } from "node:readline";
 import { DatabaseSync } from "node:sqlite";
+import { Client } from "@modelcontextprotocol/client";
+import { StdioClientTransport } from "@modelcontextprotocol/client/stdio";
 import { afterEach, beforeEach, expect, it } from "vitest";
 import { z } from "zod";
 import { ApiClient } from "../../src/api/client.js";
+import { uploadResult } from "../../src/tools/upload-contract.js";
 
 const project = {
   id: "019b4a1c-83d0-7000-8000-000000000010",
@@ -159,77 +160,43 @@ afterEach(async () => {
 });
 
 async function stdio(credentials = token, stateFile = "state.sqlite") {
-  const child = spawn(
-    process.execPath,
-    [
+  const transport = new StdioClientTransport({
+    command: process.execPath,
+    args: [
       "tests/fixtures/stdio-server.mjs",
       origin,
       join(dir, stateFile),
       endpointFile,
     ],
-    {
-      stdio: "pipe",
-      env: { ...process.env, PARALLAX_ACCESS_TOKEN: credentials },
-    },
-  );
-  const closed = once(child, "close");
-  const lines = createInterface({ input: child.stdout })[
-    Symbol.asyncIterator
-  ]();
-  let errors = "";
-  child.stderr.setEncoding("utf8");
-  child.stderr.on("data", (data) => {
-    errors += data;
+    env: { PARALLAX_ACCESS_TOKEN: credentials },
+    stderr: "pipe",
   });
-  let id = 0;
-  function send(message: object) {
-    child.stdin.write(`${JSON.stringify({ jsonrpc: "2.0", ...message })}\n`);
-  }
-  async function request(method: string, params: object) {
-    const requestId = ++id;
-    send({ id: requestId, method, params });
-    const line = await lines.next();
-    if (line.done)
-      throw new Error("Fixture subprocess closed before responding");
-    const reply = JSON.parse(line.value);
-    expect(reply).toMatchObject({ jsonrpc: "2.0", id: requestId });
-    return reply;
-  }
-  const killTimer = setTimeout(() => child.kill("SIGKILL"), 12000);
-  let ended = false;
-  async function close() {
-    if (ended) return;
-    ended = true;
-    child.stdin.end();
-    expect(await closed).toEqual([0, null]);
-    clearTimeout(killTimer);
-    expect((await lines.next()).done).toBe(true);
+  const client = new Client({ name: "fixture", version: "1" });
+  let errors = "";
+  transport.stderr?.on("data", (chunk) => {
+    errors += chunk.toString();
+  });
+  const close = async () => {
+    await client.close();
     expect(errors).not.toContain(token);
     expect(errors).not.toContain(workspacePath);
     expect(errors).not.toContain(source.toString());
-  }
+  };
   cleanups.push(close);
-  const initialize = await request("initialize", {
-    protocolVersion: "2025-11-25",
-    capabilities: {},
-    clientInfo: { name: "fixture", version: "1" },
-  });
-  expect(initialize.result.protocolVersion).toBe("2025-11-25");
-  send({ method: "notifications/initialized" });
+  await client.connect(transport);
   return {
     close,
-    async upload(input: object = {}) {
-      const { result, error } = await request("tools/call", {
+    async upload(input: Record<string, unknown> = {}) {
+      const result = await client.callTool({
         name: "upload_document",
         arguments: input,
       });
-      expect(error).toBeUndefined();
       expect(result.isError).toBeUndefined();
       expect(result.content).toEqual([
         { type: "text", text: JSON.stringify(result.structuredContent) },
       ]);
       expect(JSON.stringify(result)).not.toContain("private fixture detail");
-      return result.structuredContent;
+      return uploadResult.parse(result.structuredContent);
     },
   };
 }

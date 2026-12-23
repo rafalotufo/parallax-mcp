@@ -289,10 +289,7 @@ export function registerUpload(server: McpServer, runtime: Runtime) {
           "Check access to the local Parallax MCP state directory before initiating a new upload.",
         );
       }
-      return {
-        structuredContent: result,
-        content: [{ type: "text", text: JSON.stringify(result) }],
-      };
+      return { structuredContent: result };
     },
   );
 }
